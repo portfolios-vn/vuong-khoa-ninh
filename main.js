@@ -1,23 +1,7 @@
 (function () {
 
-/* Images open larger; the dialog exists only once it is needed. */
+/* Pictures and videos open larger through the shared viewer (core/src/build/zoom-script.js). */
 (function () {
-  var dlg;
-  function open(im) {
-    if (!dlg) {
-      dlg = document.createElement('dialog'); dlg.className = 'lightbox';
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Close';
-      dlg.append(b, document.createElement('img')); document.body.append(dlg);
-      dlg.addEventListener('click', function () { dlg.close(); });
-    }
-    var big = dlg.querySelector('img');
-    big.src = (im.getAttribute('srcset') || '').split(',').pop().trim().split(' ')[0] || im.src; big.alt = im.alt; dlg.showModal();
-  }
-  document.querySelectorAll('main figure img:not([data-fixed])').forEach(function (im) {
-    im.tabIndex = 0; im.setAttribute('role', 'button'); im.setAttribute('aria-label', im.alt + '. Open larger');
-    im.addEventListener('click', function () { open(im); });
-    im.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(im); } });
-  });
   document.querySelectorAll('[data-copy-addr]').forEach(function (b) {
     b.addEventListener('click', function () { if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.copyAddr).then(function () { b.textContent = 'Copied'; }); });
   });
@@ -215,6 +199,41 @@
     function toggle() { if (v.paused) { delete v.dataset.held; v.play(); } else { v.dataset.held = '1'; v.pause(); } }
     v.addEventListener('click', toggle);
     v.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
+})();
+
+/* The scoreboard: lights flicker on, digits drop in, the camera moves closer while he stays put. */
+(function () {
+  var ac = document.querySelector('.acad'); if (!ac || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  var nums = [].slice.call(ac.querySelectorAll('.num')), man = ac.querySelector('.him img'), yrs = ac.querySelector('.yrs'), raf = 0;
+  nums.forEach(function (n) {
+    var b = n.querySelector('b'), s = b.textContent; b.textContent = '';
+    s.split('').forEach(function (ch, i) { var e = document.createElement('i'); e.textContent = ch; e.style.setProperty('--i', i); b.append(e); });
+    b.setAttribute('role', 'text'); b.setAttribute('aria-label', s); n.classList.add('wait');
+  });
+  ac.classList.add('dark');
+  var on = new IntersectionObserver(function (l) { l.forEach(function (x) { if (!x.isIntersecting) return; on.unobserve(x.target); if (x.target === ac) { ac.classList.remove('dark'); ac.classList.add('on'); } else { x.target.classList.remove('wait'); x.target.classList.add('go'); } }); }, { rootMargin: '0px 0px -12% 0px' });
+  nums.concat(ac).forEach(function (e) { on.observe(e); });
+  function frame() {
+    raf = 0; var r = ac.getBoundingClientRect(), H = innerHeight; if (r.bottom < 0 || r.top > H) return;
+    var p = Math.max(0, Math.min(1, -r.top / Math.max(1, r.height - H))); man.style.setProperty('--z', (1 + p * 0.2).toFixed(4));
+    ac.classList.toggle('year', yrs.getBoundingClientRect().top < H * 0.62);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  addEventListener('scroll', kick, { passive: true }); addEventListener('resize', kick); kick();
+})();
+/* Watch my presentation: the YouTube player opens over the page and is made only when asked for.
+   Put the video's 11-character YouTube id in data-yt and the button shows itself. */
+(function () {
+  document.querySelectorAll('[data-yt]').forEach(function (btn) {
+    var id = btn.dataset.yt; if (!/^[\w-]{11}$/.test(id)) return; btn.hidden = false;
+    btn.addEventListener('click', function () {
+      var d = document.createElement('dialog'), x = document.createElement('button'), f = document.createElement('iframe');
+      d.className = 'player'; d.setAttribute('aria-label', 'My presentation'); x.type = 'button'; x.textContent = 'Close';
+      f.title = 'My presentation on YouTube'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+      f.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0'; d.append(x, f); document.body.append(d);
+      d.addEventListener('click', function (e) { if (e.target === d || e.target === x) d.close(); }); d.addEventListener('close', function () { d.remove(); btn.focus(); }); d.showModal();
+    });
   });
 })();
 
