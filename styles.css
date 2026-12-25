@@ -260,6 +260,7 @@ figcaption a{color:inherit}
 h4{font-family:var(--font-display);font-weight:900;font-variation-settings:"wdth" var(--wd,100);line-height:1.03}
 .in>h4{margin-top:84px}
 .split.film{grid-template-columns:minmax(0,1fr) min(400px,32vw)}
+.split.film.two{grid-template-columns:minmax(0,1fr) min(780px,60vw);gap:52px}
 .split.film .tx{position:sticky;top:16vh}
 .talk .watch{margin-top:18px}
 .btn[hidden]{display:none}
